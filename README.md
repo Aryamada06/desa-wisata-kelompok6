@@ -28,6 +28,10 @@ flutter pub get
 flutter run -d chrome
 ```
 
+Di Windows, `flutter pub get` pertama bisa menampilkan pesan "Building with plugins
+requires symlink support". Pesan itu hanya soal versi desktop Windows. Untuk
+Chrome, lanjutkan saja ke `flutter run`.
+
 Data disimpan di perangkat masing-masing (`shared_preferences`), jadi isian di
 satu browser tidak muncul di browser lain. Tombol reset di kanan atas
 mengembalikan data contoh.
