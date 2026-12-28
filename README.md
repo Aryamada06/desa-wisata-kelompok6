@@ -36,6 +36,28 @@ Data disimpan di perangkat masing-masing (`shared_preferences`), jadi isian di
 satu browser tidak muncul di browser lain. Tombol reset di kanan atas
 mengembalikan data contoh.
 
+## Android Studio sampai APK
+
+1. Pasang plugin **Flutter** lewat Settings > Plugins, lalu restart Android Studio.
+   Cukup sekali.
+2. File > Open, lalu pilih folder proyek ini. Kalau muncul pemberitahuan "Android
+   Gradle build script found", abaikan saja.
+3. Nyalakan emulator dari Device Manager, atau sambungkan HP lewat USB.
+4. Di bilah atas, ganti perangkatnya dari **Windows (desktop)** ke emulator atau HP
+   itu, lalu tekan **Run**. Run pertama perlu beberapa menit, berikutnya lebih cepat.
+5. Untuk membuat APK, pilih menu **Build > Flutter > Build APK**, atau ketik di
+   terminal:
+
+```
+flutter build apk
+```
+
+Hasilnya `build/app/outputs/flutter-apk/app-release.apk`, bisa dipasang di Android
+7.0 ke atas. Perintah `flutter install` memasangnya ke emulator atau HP yang tersambung.
+
+Android Studio, emulator, dan proses build bersama-sama memakai sekitar 6 GB RAM,
+jadi tutup dulu program lain. Batas RAM untuk build ada di `android/gradle.properties`.
+
 ## Pengujian
 
 ```
