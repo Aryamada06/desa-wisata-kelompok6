@@ -126,6 +126,8 @@ class _PaketSesiPageState extends State<PaketSesiPage> {
         TextField(
           controller: _namaCtrl,
           maxLength: 60,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
             labelText: 'Nama Paket Tur',
             counterText: '',
@@ -148,6 +150,7 @@ class _PaketSesiPageState extends State<PaketSesiPage> {
                 label: 'Durasi (menit)',
                 contoh: '120',
                 maksDigit: 4,
+                terakhir: true,
               ),
             ),
           ],
@@ -198,11 +201,14 @@ class _PaketSesiPageState extends State<PaketSesiPage> {
                     decoration: const InputDecoration(
                       labelText: 'Tanggal Sesi',
                     ),
-                    child: Text(
-                      formatTanggal(_tanggal),
-                      style: Theme.of(context).textTheme.bodyLarge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    // Di HP sempit tulisannya mengecil, tidak terpotong
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        formatTanggal(_tanggal),
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
                     ),
                   ),
                 ),

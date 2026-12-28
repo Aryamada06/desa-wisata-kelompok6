@@ -1,5 +1,5 @@
 name: desa_wisata_app
-description: "Booking tur dan jadwal pemandu desa wisata - Kelompok 6"
+description: "Tandang: booking tur dan jadwal pemandu desa wisata"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

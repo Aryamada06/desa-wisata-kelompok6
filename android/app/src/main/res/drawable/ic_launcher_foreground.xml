@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Matahari dan tiga lapis sawah. Bagian yang terlihat di layar ada di
+     tengah (128 sampai 640), sisanya cadangan untuk potongan bentuk ikon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <group
+        android:translateX="128"
+        android:translateY="128">
+        <path
+            android:fillColor="#F4B740"
+            android:pathData="M336,176m-66,0a66,66 0,1 1,132 0a66,66 0,1 1,-132 0" />
+        <path
+            android:fillColor="#57B287"
+            android:pathData="M-128,372C-80,362 -40,338 0,300C90,215 190,215 270,272S430,330 512,262C552,229 598,214 640,214V640H-128Z" />
+        <path
+            android:fillColor="#9BD6B8"
+            android:pathData="M-128,424C-80,414 -40,395 0,368C110,294 210,304 300,350S450,392 512,340C552,306 598,292 640,292V640H-128Z" />
+        <path
+            android:fillColor="#E6F5EC"
+            android:pathData="M-128,480C-80,473 -40,459 0,436C120,374 220,390 320,420S460,446 512,416C552,393 598,382 640,382V640H-128Z" />
+    </group>
+</vector>

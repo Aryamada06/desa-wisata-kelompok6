@@ -125,6 +125,8 @@ class WisataController extends ChangeNotifier {
     _paketList.add(paket);
 
     final hariIni = sekarang;
+    // Sesi hari ini dibuat 2 jam lagi, tapi tetap di jam tur yang wajar
+    final jamHariIni = (hariIni.hour + 2).clamp(8, 20);
     SesiTur sesi(String id, int hariLagi, int jamMulai) => SesiTur(
       id: id,
       paketId: paket.id,
@@ -141,9 +143,15 @@ class WisataController extends ChangeNotifier {
       sesi('sesi-2', 4, 9), // 09:00 - 11:00, bertumpuk dengan sesi-1
       sesi('sesi-3', 4, 13), // 13:00 - 15:00
       sesi('sesi-4', 4, 16), // 16:00 - 18:00
-      // Satu sesi besok untuk mencoba refund 50%
+      // Besok dan hari ini untuk mencoba refund 50% dan 0%
       sesi('sesi-5', 1, 9),
+      sesi('sesi-6', 0, jamHariIni),
     ]);
+
+    // Sesi-2 tinggal 5 kursi untuk mencoba penolakan karena kuota kurang
+    _catatBooking('bkg-1', 'sesi-2', 'SMA Kintamani', dewasa: 15);
+    _catatBooking('bkg-2', 'sesi-6', 'Wati', dewasa: 2);
+    _catatBooking('bkg-3', 'sesi-5', 'Sari', dewasa: 2);
 
     _pemanduList.addAll(const [
       Pemandu(id: 'pmd-1', nama: 'Bli Wayan', spesialisasi: 'Budaya & Sejarah'),
@@ -153,6 +161,16 @@ class WisataController extends ChangeNotifier {
         spesialisasi: 'Kuliner & Kerajinan',
       ),
     ]);
+
+    _ulasanList.add(
+      Ulasan(
+        id: 'uls-1',
+        namaWisatawan: 'Made',
+        namaPaket: paket.namaPaket,
+        rating: 5,
+        komentar: 'Sawahnya indah dan sejuk.',
+      ),
+    );
   }
 
   // ==================== MODUL 1: PAKET & SESI ====================
@@ -282,6 +300,27 @@ class WisataController extends ChangeNotifier {
       return 'Booking ditolak! Sisa kuota sesi ini tinggal ${sesi.sisaKuota} orang.';
     }
 
+    _catatBooking(
+      _genId('bkg'),
+      sesiId,
+      namaPemesan.trim(),
+      dewasa: dewasa,
+      anak: anak,
+    );
+    await _simpan();
+    return null;
+  }
+
+  /// Simpan booking yang sudah lolos pemeriksaan, lalu kurangi kuota sesinya
+  void _catatBooking(
+    String id,
+    String sesiId,
+    String namaPemesan, {
+    required int dewasa,
+    int anak = 0,
+  }) {
+    final idx = _sesiList.indexWhere((s) => s.id == sesiId);
+    final sesi = _sesiList[idx];
     final harga = hitungHarga(
       hargaDewasa: sesi.hargaDewasa,
       dewasa: dewasa,
@@ -290,19 +329,16 @@ class WisataController extends ChangeNotifier {
     _bookingList.insert(
       0,
       Booking(
-        id: _genId('bkg'),
+        id: id,
         sesiId: sesi.id,
         namaPaket: sesi.namaPaket,
-        namaPemesan: namaPemesan.trim(),
+        namaPemesan: namaPemesan,
         jumlahDewasa: dewasa,
         jumlahAnak: anak,
         totalBayar: harga.total,
       ),
     );
-
-    _sesiList[idx] = sesi.copyWith(sisaKuota: sesi.sisaKuota - totalOrang);
-    await _simpan();
-    return null;
+    _sesiList[idx] = sesi.copyWith(sisaKuota: sesi.sisaKuota - dewasa - anak);
   }
 
   /// Aturan refund: 3 hari atau lebih sebelum tur 100%, 1-2 hari 50%, hari H 0%

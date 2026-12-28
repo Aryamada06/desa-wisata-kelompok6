@@ -7,6 +7,9 @@ import 'pages/paket_sesi_page.dart';
 import 'pages/pemandu_ulasan_page.dart';
 import 'widgets/komponen.dart';
 
+/// Dari kata "bertandang", artinya berkunjung atau bertamu
+const namaAplikasi = 'Tandang';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final controller = WisataController();
@@ -21,7 +24,7 @@ class DesaWisataApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Desa Wisata - Kelompok 6',
+      title: namaAplikasi,
       debugShowCheckedModeBanner: false,
       theme: _tema(),
       // Kalender dan tombol bawaan Flutter ikut berbahasa Indonesia
@@ -110,8 +113,9 @@ class _MainShellPageState extends State<MainShellPage> {
     ),
   ];
 
-  // Kunci ini menjaga isian formulir tetap ada saat ukuran layar berubah
-  final _kunciHalaman = GlobalKey();
+  // Kunci ini menjaga isian formulir tetap ada saat ukuran layar berubah.
+  // Reset memasang kunci baru, jadi semua formulir kembali kosong.
+  var _kunciHalaman = GlobalKey();
   int _tabIndex = 0;
 
   void _pindahTab(int i) => setState(() => _tabIndex = i);
@@ -128,7 +132,9 @@ class _MainShellPageState extends State<MainShellPage> {
     );
     if (!yakin) return;
     await widget.controller.resetSemuaData();
-    if (mounted) tampilkanPesan(context, 'Data kembali ke data contoh');
+    if (!mounted) return;
+    setState(() => _kunciHalaman = GlobalKey());
+    tampilkanPesan(context, 'Data kembali ke data contoh');
   }
 
   @override
@@ -158,7 +164,19 @@ class _MainShellPageState extends State<MainShellPage> {
           child: Image.asset('assets/ikon.png'),
         ),
         titleSpacing: 0,
-        title: const Text('Desa Wisata - Kelompok 6'),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              namaAplikasi,
+              style: TextStyle(fontWeight: FontWeight.w700, height: 1.15),
+            ),
+            Text(
+              'Booking tur desa wisata',
+              style: TextStyle(fontSize: 12.5, height: 1.25),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Reset Data Demo',

@@ -252,6 +252,7 @@ class _PemanduUlasanPageState extends State<PemanduUlasanPage> {
           TextField(
             controller: _wisatawanCtrl,
             maxLength: 60,
+            textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Nama Wisatawan',
               counterText: '',
@@ -291,6 +292,7 @@ class _PemanduUlasanPageState extends State<PemanduUlasanPage> {
           TextField(
             controller: _komentarCtrl,
             maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               labelText: 'Komentar',
               counterText: '',
@@ -426,6 +428,8 @@ class _DialogPemanduState extends State<_DialogPemandu> {
               controller: _namaCtrl,
               autofocus: true,
               maxLength: 40,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: 'Nama Pemandu',
                 errorText: _pesanError,
@@ -435,6 +439,7 @@ class _DialogPemanduState extends State<_DialogPemandu> {
             TextField(
               controller: _spesialisasiCtrl,
               maxLength: 40,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Spesialisasi',
                 counterText: '',

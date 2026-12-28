@@ -9,8 +9,10 @@ TextStyle? gayaJudul(BuildContext context) =>
     Theme.of(context).textTheme.titleMedium
         ?.copyWith(fontWeight: FontWeight.w700);
 
-/// Pesan baru langsung menggantikan pesan lama, tidak antre
+/// Pesan baru langsung menggantikan pesan lama, tidak antre.
+/// Keyboard ikut ditutup supaya hasilnya langsung terlihat di HP.
 void tampilkanPesan(BuildContext context, String pesan, {bool error = false}) {
+  FocusManager.instance.primaryFocus?.unfocus();
   final warna = Theme.of(context).colorScheme;
   final layarLebar = MediaQuery.sizeOf(context).width > 640;
   final warnaTeks = error ? warna.onError : warna.onInverseSurface;
@@ -106,6 +108,8 @@ class DuaKolom extends StatelessWidget {
 
   Widget _kolom(EdgeInsets jarak, List<Widget> isi) => ListView.separated(
     primary: false,
+    // Menggulir layar di HP sekaligus menutup keyboard
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     padding: jarak,
     itemCount: isi.length,
     itemBuilder: (_, i) => isi[i],
@@ -286,6 +290,7 @@ class KolomAngka extends StatelessWidget {
     required this.maksDigit,
     this.contoh,
     this.onChanged,
+    this.terakhir = false,
   });
 
   final TextEditingController controller;
@@ -294,12 +299,23 @@ class KolomAngka extends StatelessWidget {
   final String? contoh;
   final ValueChanged<String>? onChanged;
 
+  /// Kolom terakhir di formulir: tombol keyboard menutup keyboard,
+  /// bukan pindah ke kolom berikutnya
+  final bool terakhir;
+
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       keyboardType: TextInputType.number,
+      textInputAction: terakhir ? TextInputAction.done : TextInputAction.next,
       selectAllOnFocus: true,
+      // Di Android, sentuhan memindahkan kursor dan membatalkan pilihan di
+      // atas, jadi isinya dipilih lagi setelah disentuh
+      onTap: () => controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: controller.text.length,
+      ),
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
         LengthLimitingTextInputFormatter(maksDigit),

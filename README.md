@@ -1,9 +1,10 @@
-# Booking Tur Desa Wisata - Kelompok 6
+# Tandang
 
-Aplikasi Flutter untuk pengelola desa wisata: menjual paket tur, mencatat
-booking wisatawan, dan mengatur jadwal pemandu lokal.
+Aplikasi Android untuk pengelola desa wisata: menyusun paket tur dan sesinya,
+mencatat booking wisatawan, dan mengatur jadwal pemandu lokal. Namanya dari kata
+*bertandang*, yang artinya berkunjung.
 
-**Coba langsung:** https://aryamada06.github.io/desa-wisata-kelompok6/
+Dibuat dengan Flutter oleh Kelompok 6 (Pariwisata).
 
 ## Modul dan aturan bisnis
 
@@ -19,34 +20,34 @@ Contoh uji dari soal:
 - 10 dewasa, paket Rp250.000: Rp2.250.000
 - Sisa kuota 5, booking 6 orang: ditolak
 
-## Menjalankan
+Data disimpan di HP (`shared_preferences`), jadi aplikasinya bisa dipakai tanpa
+internet. Tombol reset di kanan atas mengembalikan data contoh.
 
-```
-git clone https://github.com/Aryamada06/desa-wisata-kelompok6.git
-cd desa-wisata-kelompok6
-flutter pub get
-flutter run -d chrome
-```
+## Menjalankan di Android Studio
 
-Di Windows, `flutter pub get` pertama bisa menampilkan pesan "Building with plugins
-requires symlink support". Pesan itu hanya soal versi desktop Windows. Untuk
-Chrome, lanjutkan saja ke `flutter run`.
+1. Pasang Flutter dan Android Studio, lalu pasang plugin **Flutter** lewat
+   Settings > Plugins. Cukup sekali.
+2. Ambil kodenya:
 
-Data disimpan di perangkat masing-masing (`shared_preferences`), jadi isian di
-satu browser tidak muncul di browser lain. Tombol reset di kanan atas
-mengembalikan data contoh.
+   ```
+   git clone https://github.com/Aryamada06/desa-wisata-kelompok6.git
+   ```
 
-## Android Studio sampai APK
-
-1. Pasang plugin **Flutter** lewat Settings > Plugins, lalu restart Android Studio.
-   Cukup sekali.
-2. File > Open, lalu pilih folder proyek ini. Kalau muncul pemberitahuan "Android
-   Gradle build script found", abaikan saja.
-3. Nyalakan emulator dari Device Manager, atau sambungkan HP lewat USB.
-4. Di bilah atas, ganti perangkatnya dari **Windows (desktop)** ke emulator atau HP
+3. File > Open, lalu pilih folder `desa-wisata-kelompok6`. Kalau muncul
+   pemberitahuan "Android Gradle build script found", abaikan saja.
+4. Nyalakan emulator dari Device Manager, atau sambungkan HP lewat USB.
+5. Di bilah atas, ganti perangkatnya dari **Windows (desktop)** ke emulator atau HP
    itu, lalu tekan **Run**. Run pertama perlu beberapa menit, berikutnya lebih cepat.
-5. Untuk membuat APK, pilih menu **Build > Flutter > Build APK**, atau ketik di
-   terminal:
+
+Android Studio, emulator, dan proses build bersama-sama memakai sekitar 6 GB RAM,
+jadi tutup dulu program lain. Batas RAM untuk build ada di `android/gradle.properties`.
+
+Di Windows bisa muncul pesan "Building with plugins requires symlink support". Pesan
+itu hanya soal versi desktop Windows, jadi tidak mengganggu versi Android.
+
+## Membuat APK
+
+Pilih menu **Build > Flutter > Build APK**, atau ketik di terminal:
 
 ```
 flutter build apk
@@ -54,9 +55,6 @@ flutter build apk
 
 Hasilnya `build/app/outputs/flutter-apk/app-release.apk`, bisa dipasang di Android
 7.0 ke atas. Perintah `flutter install` memasangnya ke emulator atau HP yang tersambung.
-
-Android Studio, emulator, dan proses build bersama-sama memakai sekitar 6 GB RAM,
-jadi tutup dulu program lain. Batas RAM untuk build ada di `android/gradle.properties`.
 
 ## Pengujian
 
@@ -81,10 +79,13 @@ flutter test
 | `lib/widgets/komponen.dart` | Komponen tampilan yang dipakai bersama |
 | `lib/utils/format.dart` | Format rupiah, tanggal, dan jam |
 
-## Deploy
+## Versi web
 
-Situs dilayani GitHub Pages dari branch `gh-pages` di repo ini. Push ke `main`
-saja tidak mengubah situs. Untuk memperbaruinya, jalankan di PowerShell:
+Kode yang sama juga bisa dibuka di browser, untuk mencoba tanpa memasang APK:
+https://aryamada06.github.io/desa-wisata-kelompok6/
+
+Situsnya dilayani GitHub Pages dari branch `gh-pages`, dan push ke `main` saja tidak
+mengubahnya. Untuk memperbaruinya, jalankan di PowerShell:
 
 ```
 flutter build web --base-href /desa-wisata-kelompok6/

@@ -139,7 +139,9 @@ class _BookingPageState extends State<BookingPage> {
               DropdownMenuItem(
                 value: s.id,
                 child: Text(
-                  '${s.labelTanggalJam} • '
+                  // Sisa kuota sebelum nama paket, supaya tetap terbaca di HP sempit
+                  '${formatTanggalPendek(s.tanggal)} • '
+                  '${formatJam(s.jamMulaiMenit)} • '
                   '${s.sisaKuota == 0 ? 'Penuh' : 'Sisa ${s.sisaKuota}'} • '
                   '${s.namaPaket}',
                   overflow: TextOverflow.ellipsis,
@@ -151,6 +153,8 @@ class _BookingPageState extends State<BookingPage> {
         TextField(
           controller: _namaCtrl,
           maxLength: 60,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
             labelText: 'Nama Pemesan',
             counterText: '',
@@ -172,6 +176,7 @@ class _BookingPageState extends State<BookingPage> {
                 controller: _anakCtrl,
                 label: 'Anak < 12 tahun',
                 maksDigit: 3,
+                terakhir: true,
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -319,7 +324,11 @@ class _BookingPageState extends State<BookingPage> {
                 TextButton(
                   onPressed: () => _batalkan(b),
                   style: TextButton.styleFrom(foregroundColor: warna.error),
-                  child: const Text('Batalkan'),
+                  child: Text(
+                    'Batalkan',
+                    // Untuk pembaca layar, supaya jelas booking siapa
+                    semanticsLabel: 'Batalkan booking ${b.namaPemesan}',
+                  ),
                 ),
             ],
           ),

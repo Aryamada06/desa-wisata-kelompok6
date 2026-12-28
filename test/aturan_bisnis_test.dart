@@ -1,4 +1,5 @@
 import 'package:desa_wisata_app/controllers/wisata_controller.dart';
+import 'package:desa_wisata_app/models/wisata_models.dart';
 import 'package:desa_wisata_app/utils/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,10 +8,12 @@ void main() {
   late WisataController controller;
   late DateTime sekarang;
 
-  // Data awal: 1 paket Rp250.000, 2 pemandu, dan 5 sesi.
+  // Data contoh: 1 paket Rp250.000, 2 pemandu, 6 sesi, 3 booking, 1 ulasan.
   // "Hari ini" di tes adalah Senin 4/1/2027 jam 07:00, jadi:
   // - sesi-1 sampai sesi-4 tanggal 8/1/2027 (08-10, 09-11, 13-15, 16-18)
-  // - sesi-5 besok, 5/1/2027 (09-11)
+  //   dan sesi-2 sudah dibooking 15 orang oleh SMA Kintamani
+  // - sesi-5 besok, 5/1/2027 (09-11), dibooking Sari
+  // - sesi-6 hari ini (09-11), dibooking Wati
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     sekarang = DateTime(2027, 1, 4, 7);
@@ -44,9 +47,10 @@ void main() {
       await booking(15);
       expect(sisaKuota('sesi-1'), 5);
 
+      final jumlahBooking = controller.bookingList.length;
       expect(await booking(6), contains('ditolak'));
       expect(sisaKuota('sesi-1'), 5);
-      expect(controller.bookingList.length, 1);
+      expect(controller.bookingList.length, jumlahBooking);
     });
   });
 
@@ -101,7 +105,7 @@ void main() {
 
     test('kuota tiap sesi terpisah', () async {
       await booking(20);
-      expect(sisaKuota('sesi-2'), 20);
+      expect(sisaKuota('sesi-3'), 20);
     });
   });
 
@@ -119,9 +123,10 @@ void main() {
     test('0 orang', () async => expect(await booking(0), isNotNull));
 
     test('jumlah minus, walau totalnya masih positif', () async {
+      final jumlahBooking = controller.bookingList.length;
       expect(await booking(5, anak: -3), isNotNull);
       expect(await booking(-1, anak: 4), isNotNull);
-      expect(controller.bookingList, isEmpty);
+      expect(controller.bookingList.length, jumlahBooking);
       expect(sisaKuota('sesi-1'), 20);
     });
 
@@ -170,13 +175,14 @@ void main() {
 
     test('batal dua kali tidak menambah kuota dua kali', () async {
       await booking(4);
+      final id = controller.bookingList.first.id;
       await booking(6);
-      final id = controller.bookingList.last.id;
       expect(await controller.batalkanBooking(id), isNull);
       sekarang = DateTime(2027, 1, 8, 7);
       expect(await controller.batalkanBooking(id), isNotNull);
 
-      expect(controller.bookingList.last.persenRefund, 100);
+      final hasil = controller.bookingList.firstWhere((b) => b.id == id);
+      expect(hasil.persenRefund, 100);
       expect(sisaKuota('sesi-1'), 14);
     });
   });
@@ -268,24 +274,35 @@ void main() {
     });
 
     test('paket yang punya sesi tidak bisa dihapus', () async {
-      expect(await controller.hapusPaket('pkt-1'), isNotNull);
-      for (final s in controller.sesiList) {
-        expect(await controller.hapusSesi(s.id), isNull);
-      }
-      expect(await controller.hapusPaket('pkt-1'), isNull);
-      expect(controller.paketList, isEmpty);
+      await controller.tambahPaket(
+        namaPaket: 'Tur Kopi',
+        hargaDewasa: 150000,
+        durasiMenit: 90,
+      );
+      final paket = controller.paketList.last;
+      await controller.tambahSesi(
+        paket: paket,
+        tanggal: sekarang.add(const Duration(days: 2)),
+        jamMulai: 8,
+        menitMulai: 0,
+      );
+      expect(await controller.hapusPaket(paket.id), isNotNull);
+      expect(await controller.hapusSesi(controller.sesiList.last.id), isNull);
+      expect(await controller.hapusPaket(paket.id), isNull);
+      expect(controller.paketList.map((p) => p.id), ['pkt-1']);
     });
 
     test('sesi yang punya booking tidak bisa dihapus', () async {
       await booking(1);
       expect(await controller.hapusSesi('sesi-1'), isNotNull);
-      expect(await controller.hapusSesi('sesi-2'), isNull);
+      expect(await controller.hapusSesi('sesi-3'), isNull);
       expect(controller.sesiById('sesi-1'), isNotNull);
-      expect(controller.sesiById('sesi-2'), isNull);
+      expect(controller.sesiById('sesi-3'), isNull);
     });
 
     test('sesi mendatang urut waktu, yang sudah mulai dipisah', () {
       expect(controller.sesiMendatang.map((s) => s.id), [
+        'sesi-6',
         'sesi-5',
         'sesi-1',
         'sesi-2',
@@ -295,6 +312,7 @@ void main() {
       sekarang = DateTime(2027, 1, 8, 9);
       expect(controller.sesiMendatang.map((s) => s.id), ['sesi-3', 'sesi-4']);
       expect(controller.sesiLewat.map((s) => s.id), [
+        'sesi-6',
         'sesi-5',
         'sesi-1',
         'sesi-2',
@@ -329,7 +347,7 @@ void main() {
 
       expect(await tambah(DateTime(2027, 1, 3), 8), contains('sudah lewat'));
       expect(await tambah(DateTime(2027, 1, 4), 7), contains('sudah lewat'));
-      expect(controller.sesiList.length, 5);
+      expect(controller.sesiList.length, 6);
       expect(await tambah(DateTime(2027, 1, 4), 8), isNull);
     });
 
@@ -341,23 +359,64 @@ void main() {
         komentar: 'Bagus',
       );
 
+      final jumlahUlasan = controller.ulasanList.length;
       expect(await tambah(' '), isNotNull);
       expect(await tambah('Budi'), isNull);
-      expect(controller.ulasanList.length, 1);
+      expect(controller.ulasanList.length, jumlahUlasan + 1);
     });
 
     test('rata-rata rating', () async {
-      expect(controller.rataRating, 0);
-      for (final rating in [5, 4]) {
-        await controller.tambahUlasan(
-          namaWisatawan: 'Budi',
-          namaPaket: 'Tur',
-          rating: rating,
-          komentar: '',
-        );
-      }
+      expect(controller.rataRating, 5); // satu ulasan contoh
+      await controller.tambahUlasan(
+        namaWisatawan: 'Budi',
+        namaPaket: 'Tur',
+        rating: 4,
+        komentar: '',
+      );
       expect(controller.rataRating, 4.5);
     });
+
+    test('rata-rata rating 0 kalau belum ada ulasan', () async {
+      SharedPreferences.setMockInitialValues({
+        'desa_wisata_all_v1':
+            '{"paket":[],"sesi":[],"booking":[],"pemandu":[],"ulasan":[]}',
+      });
+      final kosong = WisataController(jam: () => sekarang);
+      await kosong.load();
+      expect(kosong.ulasanList, isEmpty);
+      expect(kosong.rataRating, 0);
+    });
+  });
+
+  group('Data contoh', () {
+    test('booking contoh memakai aturan harga dan kuota yang sama', () {
+      final sma = controller.bookingList.last;
+      expect(sma.namaPemesan, 'SMA Kintamani');
+      expect(sma.totalBayar, 3375000); // 15 x 250.000 x 90%
+      expect(sisaKuota('sesi-2'), 5);
+      expect(sisaKuota('sesi-5'), 18);
+      expect(sisaKuota('sesi-6'), 18);
+    });
+
+    test('refund Sari besok 50%, Wati hari ini 0%', () async {
+      for (final (nama, persen) in [('Sari', 50), ('Wati', 0)]) {
+        Booking cari() =>
+            controller.bookingList.firstWhere((b) => b.namaPemesan == nama);
+        expect(await controller.batalkanBooking(cari().id), isNull);
+        expect(cari().persenRefund, persen, reason: nama);
+      }
+    });
+
+    // Sesi hari ini 2 jam setelah reset, tapi tidak dini hari atau larut malam
+    for (final (jam, mulai) in [(0, 8), (7, 9), (13, 15), (18, 20), (23, 20)]) {
+      test('direset jam $jam, sesi hari ini mulai jam $mulai', () async {
+        sekarang = DateTime(2027, 1, 4, jam, 30);
+        await controller.resetSemuaData();
+        final sesi = controller.sesiById('sesi-6')!;
+        expect(sesi.jamMulaiMenit, mulai * 60);
+        expect(sesi.hariMenujuTur(sekarang), 0);
+      });
+    }
   });
 
   test('data tetap ada setelah aplikasi dibuka ulang', () async {
@@ -384,7 +443,7 @@ void main() {
       final baru = WisataController(jam: () => sekarang);
       await baru.load();
       expect(baru.paketList.length, 1, reason: rusak);
-      expect(baru.sesiList.length, 5, reason: rusak);
+      expect(baru.sesiList.length, 6, reason: rusak);
     }
   });
 

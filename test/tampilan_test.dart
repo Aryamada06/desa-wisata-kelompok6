@@ -1,6 +1,7 @@
 import 'package:desa_wisata_app/controllers/wisata_controller.dart';
 import 'package:desa_wisata_app/main.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,7 +24,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     SharedPreferences.setMockInitialValues({});
-    // Sesi contoh: 1 sesi tanggal 5/1/2027 dan 4 sesi tanggal 8/1/2027
+    // Sesi contoh: 4/1/2027 (hari ini), 5/1/2027, dan 4 sesi tanggal 8/1/2027
     sekarang = DateTime(2027, 1, 4, 7);
     controller = WisataController(jam: () => sekarang);
     await controller.load();
@@ -36,6 +37,12 @@ void main() {
 
   Future<void> tekan(WidgetTester tester, String teks) async {
     await tester.tap(find.text(teks).last);
+    await tester.pumpAndSettle();
+  }
+
+  // Booking terbaru ada paling atas
+  Future<void> batalkanTeratas(WidgetTester tester) async {
+    await tester.tap(find.text('Batalkan').first);
     await tester.pumpAndSettle();
   }
 
@@ -74,7 +81,7 @@ void main() {
       await tekan(tester, 'Tambah Sesi (Kuota 20)');
       expect(controller.sesiList.last.namaPaket, 'Tur Kopi');
       expect(find.text('08:00 - 09:30'), findsOneWidget);
-      expect(find.text('Sisa kuota 20 dari 20'), findsNWidgets(6));
+      expect(find.text('Sisa kuota 20 dari 20'), findsNWidgets(4));
     });
 
     testWidgets('sesi dibuat di tanggal dan jam yang dipilih', (tester) async {
@@ -90,7 +97,15 @@ void main() {
       expect(sesi.labelJam, '10:00 - 12:00');
       await tekan(tester, menuBooking);
       await pilih<String>(tester, 'Pilih Sesi Tur', '6 Jan • 10:00');
-      expect(find.textContaining('6 Jan • 10:00 - 12:00'), findsOneWidget);
+      expect(find.textContaining('6 Jan • 10:00 • Sisa 20'), findsOneWidget);
+    });
+
+    testWidgets('tanggal sesi tidak terpotong di HP sempit', (tester) async {
+      await bukaAplikasi(tester, ukuran: const Size(320, 2400));
+      final tanggal = tester.renderObject<RenderParagraph>(
+        find.text('Selasa, 5 Jan 2027'),
+      );
+      expect(tanggal.didExceedMaxLines, isFalse);
     });
 
     testWidgets('paket tanpa harga ditolak dengan pesan', (tester) async {
@@ -103,14 +118,14 @@ void main() {
 
     testWidgets('hapus sesi meminta konfirmasi dulu', (tester) async {
       await bukaAplikasi(tester);
-      const tombol = 'Hapus sesi 5 Jan • 09:00 - 11:00';
+      const tombol = 'Hapus sesi 8 Jan • 08:00 - 10:00';
       await tekanIkon(tester, tombol);
       await tekan(tester, 'Tidak jadi');
-      expect(controller.sesiList.length, 5);
+      expect(controller.sesiList.length, 6);
 
       await tekanIkon(tester, tombol);
       await tekan(tester, 'Ya, hapus');
-      expect(controller.sesiList.length, 4);
+      expect(controller.sesiList.length, 5);
       expect(find.byTooltip(tombol), findsNothing);
 
       await tekanIkon(tester, 'Hapus Tur Subak & Sawah Terasering');
@@ -123,7 +138,7 @@ void main() {
       sekarang = DateTime(2027, 1, 6);
       await controller.lepasPemandu('sesi-1'); // memicu tampilan diperbarui
       await tester.pumpAndSettle();
-      expect(find.text('Sudah lewat'), findsOneWidget);
+      expect(find.text('Sudah lewat'), findsNWidgets(2));
     });
   });
 
@@ -156,20 +171,20 @@ void main() {
       expect(find.text('Total Rp1.000.000'), findsOneWidget);
       expect(find.textContaining('Sisa 16'), findsOneWidget);
 
-      await tekan(tester, 'Batalkan');
+      await batalkanTeratas(tester);
       expect(find.text('Turnya 4 hari lagi'), findsOneWidget);
       expect(find.text('Refund 100%: Rp1.000.000'), findsOneWidget);
       await tekan(tester, 'Tidak jadi');
-      expect(controller.bookingList.single.status, 'AKTIF');
+      expect(controller.bookingList.first.status, 'AKTIF');
 
       sekarang = DateTime(2027, 1, 8, 7);
-      await tekan(tester, 'Batalkan');
+      await batalkanTeratas(tester);
       expect(find.text('Turnya hari ini'), findsOneWidget);
       expect(find.text('Refund 0%: Rp0'), findsOneWidget);
       await tekan(tester, 'Tidak jadi');
 
       sekarang = DateTime(2027, 1, 7, 12);
-      await tekan(tester, 'Batalkan');
+      await batalkanTeratas(tester);
       expect(find.text('Turnya 1 hari lagi'), findsOneWidget);
       await tekan(tester, 'Ya, batalkan');
       expect(find.text('BATAL'), findsOneWidget);
@@ -179,29 +194,36 @@ void main() {
 
     testWidgets('melebihi kuota ditolak dengan pesan', (tester) async {
       await bukaAplikasi(tester, menu: menuBooking);
-      await isi(tester, 'Nama Pemesan', 'Rombongan');
-      await isi(tester, 'Dewasa', '15');
-      await tekan(tester, 'Konfirmasi Booking');
-      await isi(tester, 'Nama Pemesan', 'Sari');
+      await pilih<String>(tester, 'Pilih Sesi Tur', '8 Jan • 09:00');
+      expect(find.textContaining('Sisa 5'), findsOneWidget);
+      await isi(tester, 'Nama Pemesan', 'Dewi');
       await isi(tester, 'Dewasa', '6');
       await tekan(tester, 'Konfirmasi Booking');
       expect(
         find.text('Booking ditolak! Sisa kuota sesi ini tinggal 5 orang.'),
         findsOneWidget,
       );
-      expect(controller.bookingList.length, 1);
+      expect(find.text('Dewi (6 orang)'), findsNothing);
+
+      // Isiannya masih ada, jadi cukup kurangi pesertanya
+      await isi(tester, 'Dewasa', '2');
+      await isi(tester, 'Anak < 12 tahun', '2');
+      await tekan(tester, 'Konfirmasi Booking');
+      expect(find.text('Dewi (4 orang)'), findsOneWidget);
+      expect(find.text('Total Rp750.000'), findsOneWidget);
+      expect(find.textContaining('Sisa 1 '), findsOneWidget);
     });
 
     testWidgets('tur yang sudah selesai tidak bisa dibatalkan', (tester) async {
       await bukaAplikasi(tester, menu: menuBooking);
       await isi(tester, 'Nama Pemesan', 'Budi');
       await tekan(tester, 'Konfirmasi Booking');
-      expect(find.text('AKTIF'), findsOneWidget);
+      expect(find.text('AKTIF'), findsNWidgets(4)); // 3 contoh dan 1 baru
 
       sekarang = DateTime(2027, 1, 20);
       await controller.lepasPemandu('sesi-1'); // memicu tampilan diperbarui
       await tester.pumpAndSettle();
-      expect(find.text('SELESAI'), findsOneWidget);
+      expect(find.text('SELESAI'), findsNWidgets(4));
       expect(find.text('Batalkan'), findsNothing);
       expect(find.textContaining('Belum ada sesi'), findsOneWidget);
     });
@@ -245,8 +267,8 @@ void main() {
       await isi(tester, 'Spesialisasi', 'Alam');
       await tekan(tester, 'Simpan Pemandu');
       await tekan(tester, 'Tugaskan');
-      expect(controller.sesiById('sesi-5')!.pemanduId, isNotNull);
-      expect(find.text('Selasa, 5 Jan 2027 (1/2 sesi)'), findsOneWidget);
+      expect(controller.sesiById('sesi-6')!.pemanduId, isNotNull);
+      expect(find.text('Senin, 4 Jan 2027 (1/2 sesi)'), findsOneWidget);
     });
 
     testWidgets('ulasan tersimpan untuk paket dan bintang yang dipilih', (
@@ -262,10 +284,10 @@ void main() {
       await isi(tester, 'Komentar', 'Kopinya enak');
       await tekan(tester, 'Kirim Ulasan');
 
-      expect(controller.ulasanList.single.namaPaket, 'Tur Kopi');
-      expect(controller.ulasanList.single.rating, 4);
+      expect(controller.ulasanList.first.namaPaket, 'Tur Kopi');
+      expect(controller.ulasanList.first.rating, 4);
       expect(find.text('Kopinya enak'), findsOneWidget);
-      expect(find.text('4,0 dari 1 ulasan'), findsOneWidget);
+      expect(find.text('4,5 dari 2 ulasan'), findsOneWidget);
     });
   });
 
@@ -278,7 +300,8 @@ void main() {
     await tekan(tester, 'Tidak jadi');
     expect(controller.paketList.length, 2);
 
-    // Paket yang sedang dipilih ikut terhapus oleh reset
+    // Paket yang sedang dipilih dan isian yang belum disimpan ikut terhapus
+    await isi(tester, 'Nama Paket Tur', 'Tur Kopi kedua');
     await tekanIkon(tester, 'Reset Data Demo');
     await tekan(tester, 'Ya, reset');
     expect(tester.takeException(), isNull);
