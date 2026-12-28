@@ -22,6 +22,8 @@ Contoh uji dari soal:
 ## Menjalankan
 
 ```
+git clone https://github.com/Aryamada06/desa-wisata-kelompok6.git
+cd desa-wisata-kelompok6
 flutter pub get
 flutter run -d chrome
 ```
@@ -55,8 +57,8 @@ flutter test
 
 ## Deploy
 
-Situs dilayani GitHub Pages dari branch `gh-pages` di fork
-`Aryamada06/desa-wisata-kelompok6`. Untuk memperbaruinya, jalankan di PowerShell:
+Situs dilayani GitHub Pages dari branch `gh-pages` di repo ini. Push ke `main`
+saja tidak mengubah situs. Untuk memperbaruinya, jalankan di PowerShell:
 
 ```
 flutter build web --base-href /desa-wisata-kelompok6/
